@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+coverage/
+.env
+.env.local
+.env.*.local
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+next-env.d.ts.bak
+*.log
+.DS_Store
+jar.txt
+*.tsbuildinfo
+.tools/
