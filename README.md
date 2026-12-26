@@ -1,5 +1,7 @@
 # 初衡 CHUHENG · 健康测评与订阅解锁
 
+[![CI](https://github.com/knight-hue/chuheng-health-assessment/actions/workflows/ci.yml/badge.svg)](https://github.com/knight-hue/chuheng-health-assessment/actions/workflows/ci.yml)
+
 > 一个从数据库到权限、支付、测试都站得住的健康测评全栈实现：匿名会话 → 7 步增量保存 → 中断恢复 → 服务端评估与结果快照 → 免费预览 → 模拟支付 → 完整计划。
 
 **本地验证（本机实际运行）**
@@ -11,9 +13,15 @@
 - `next build` 生产构建通过；CI 等价命令在本地执行通过
 - GitHub Actions workflow 已配置：[`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 
-当前工作区没有 GitHub / Vercel / Supabase 账号凭据，因此**尚未创建远端仓库、未推送 Actions、未做持久公网部署**；本机已验证完整生产构建和流程。部署步骤、环境变量见[部署](#部署-vercel--supabase)。本地/临时公网演示说明放在[演示入口](#演示入口)。
+**线上地址（公网可达，已在线验收）**：<https://chuheng-health-assessment.netlify.app>
 
-**临时公网预览（本机 Serveo 隧道，非持久托管）**：[https://a7eef01bf3e155a0-49-140-189-70.serveousercontent.com](https://a7eef01bf3e155a0-49-140-189-70.serveousercontent.com)。首次打开若出现 Serveo 的浏览器安全提示，点击 **Continue to Site** 即可。它依赖当前开发机、隧道进程和本机 PostgreSQL，不适合作为长期链接；长期链接请按部署章节落地到 Vercel + Supabase。
+- 代码仓库：<https://github.com/knight-hue/chuheng-health-assessment>
+- 部署：Netlify（Next.js Runtime，Production 可见性 Public）→ Neon PostgreSQL（AWS us-east-1）
+- CI：[GitHub Actions 运行记录](https://github.com/knight-hue/chuheng-health-assessment/actions/runs/51911642758)，`quality` 与 `e2e` 两个 job 均通过
+- 在线实跑：`node scripts/demo-api-flow.mjs https://chuheng-health-assessment.netlify.app` 全流程通过（建会话 → 7 步 → 提交 → 预览 → checkout → `/pay` → premium）；两个公开演示会话在线上分别返回 `tier=preview` 与 `tier=premium`
+- Vercel 部署同样已成功（<https://chuheng-health-assessment.vercel.app>），但 `*.vercel.app` 在中国大陆被 DNS 污染、不可达，对外地址以 Netlify 为准
+
+部署步骤、环境变量见下文[部署](#部署当前线上netlify--neon备选vercel--supabase)一节；本地演示说明放在[演示入口](#演示入口)。
 
 ---
 
@@ -125,14 +133,13 @@ curl -s -H "Cookie: ch_session=paid_qwU119z3FvWAdMBHjsWg7bvgA6vKWAW_1V-V2hoUA2U"
 ### 线上地址
 
 <!-- LIVE_URL_START -->
-**临时公网预览**：[https://a7eef01bf3e155a0-49-140-189-70.serveousercontent.com](https://a7eef01bf3e155a0-49-140-189-70.serveousercontent.com)
+**公网地址**：<https://chuheng-health-assessment.netlify.app>
 
-- 首次用浏览器打开可能会出现 Serveo 的免费隧道安全提示（标题为 `Serveo - Warning`），点击 **Continue to Site** 后进入应用。
-- 这是本机 `next start` 服务的临时隧道，用来方便当场验收；它不是持久托管，依赖本机保持开机、PostgreSQL 容器和隧道进程存活。
-- API 请求/Node 脚本不受浏览器提示影响；`BASE=https://a7eef01bf3e155a0-49-140-189-70.serveousercontent.com`。
-- 演示库是单独的 `chuheng_demo` 数据库，只包含合成数据；`paid` / `unpaid` 两个公开会话可直接对比。
-
-持久公网部署仍需要 Vercel + Supabase 凭据；当前环境没有这些凭据。部署所需全部配置和步骤见[部署](#部署-vercel--supabase)。
+- 托管在 Netlify（Next.js Runtime），数据库为 Neon PostgreSQL（AWS us-east-1）；Production 与 Deploy Preview 的可见性均为 Public。
+- 线上实跑：`node scripts/demo-api-flow.mjs https://chuheng-health-assessment.netlify.app` 走通建会话 → 7 步 → 提交 → 预览 → checkout → `/pay` → premium。
+- 两个公开演示会话在线上可直接对比：`unpaid` 返回 `tier=preview`（没有 `details`），`paid` 返回 `tier=premium`（含 `details`）。
+- 同一份代码也部署在 Vercel（<https://chuheng-health-assessment.vercel.app>），但 `*.vercel.app` 在中国大陆不可解析/访问，因此对外地址以 Netlify 为准。
+- 重新部署：推送 GitHub `main` 后，GitHub Actions 与 Netlify 都会自动构建；Netlify 的 `APP_ORIGIN` 为 `https://chuheng-health-assessment.netlify.app`。
 <!-- LIVE_URL_END -->
 
 ## 页面截图
@@ -440,11 +447,23 @@ pnpm test:e2e              # 自动准备测试库 → seed → build → next s
 1. `quality`：PostgreSQL 16 service → install → Prisma generate → lint → typecheck → 覆盖率测试 → production build；
 2. `e2e`：PostgreSQL 16 service → Playwright Chromium → `pnpm test:e2e`。
 
-工作流已通过本地等价命令验证；由于当前环境没有 GitHub 账号凭据，尚未推到远端触发 Actions。推送到 GitHub 后，在 README 顶部添加仓库对应的 Actions badge 即可获得真实远端状态。
+远端已实际运行通过：[Actions 运行记录](https://github.com/knight-hue/chuheng-health-assessment/actions/runs/51911642758)（`quality` 与 `e2e` 两个 job 均 success）；README 顶部已加 Actions badge。
 
 本地验证记录见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
 
-## 部署 Vercel + Supabase
+## 部署（当前线上：Netlify + Neon；备选：Vercel + Supabase）
+
+当前线上环境是 **Netlify（Next.js Runtime）+ Neon PostgreSQL（us-east-1）**，步骤如下：
+
+1. 在 Netlify 用 GitHub 登录 → Import from Git → 授权 Netlify GitHub App 访问 `chuheng-health-assessment` 仓库 → 导入，构建命令用默认的 `pnpm run build`，发布目录 `.next`（Next.js Runtime 由 Netlify 自动安装）。
+2. 环境变量：`DATABASE_URL` 为 Neon 连接池串（`?sslmode=require&pgbouncer=true&connection_limit=1`），`DIRECT_URL` 为直连串（`?sslmode=require`），`APP_ORIGIN=https://chuheng-health-assessment.netlify.app`；两个数据库串设为 Secret。
+3. 在本地用同一组连接串执行 `pnpm db:deploy` 与 `pnpm db:seed`（建表 + 写入两条公开演示会话）。
+4. 部署后到 Manage → Who can see it → Edit visibility，把 Production 与 Deploy Preview visibility 设为 **Public**（新应用默认 Private）。
+5. 线上验收：`node scripts/demo-api-flow.mjs https://chuheng-health-assessment.netlify.app`；带两个演示 Cookie 分别请求 `/api/v1/assessments/current/result` 核对 `preview` 与 `premium`。
+
+下面保留 Vercel + Supabase 的部署步骤：Vercel 部署本身已验证成功，但 `*.vercel.app` 在中国大陆不可达，仅作备选。
+
+### 备选部署：Vercel + Supabase
 
 ### 1. Supabase PostgreSQL
 
@@ -511,7 +530,8 @@ pnpm test:e2e              # 自动准备测试库 → seed → build → next s
 - 没有速率限制；公开部署前应在边缘或 Redis 增加限流。
 - 结果日期使用 UTC 日期；未做本地时区显示。
 - 单次测评只支持一题一屏的固定 7 步；问卷/算法版本字段已预留，版本迁移脚本尚未实现。
-- 当前交付环境没有 GitHub / Vercel / Supabase 凭据，因此持久公网 URL、GitHub 仓库与远端 CI 状态需要凭据后完成；目前只有一个依赖本机的 Serveo 临时公网预览。所有本地验证、构建与容器数据库测试已经通过。
+- 线上运行在 Netlify 免费档 + Neon 免费档（AWS us-east-1）：Neon 冷启动有秒级延迟，Netlify 有免费额度限制；`*.vercel.app` 的部署因中国大陆网络不可达，不作为对外地址。
+- 匿名会话只存在 Cookie 中，清除 Cookie 或跨设备后不能恢复；没有账号体系。
 
 ## Credits
 
