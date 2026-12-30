@@ -2,32 +2,22 @@
 
 [![CI](https://github.com/knight-hue/chuheng-health-assessment/actions/workflows/ci.yml/badge.svg)](https://github.com/knight-hue/chuheng-health-assessment/actions/workflows/ci.yml)
 
-> 一个从数据库到权限、支付、测试都站得住的健康测评全栈实现：匿名会话 → 7 步增量保存 → 中断恢复 → 服务端评估与结果快照 → 免费预览 → 模拟支付 → 完整计划。
+初衡是我们自己做的健康测评与订阅解锁项目：用户用 3 分钟回答 7 个问题，服务端算出 BMI、每日热量目标、目标日期和 12 周趋势；免费可以看基础结果，解锁后能看到完整计划。我们想把这套产品背后的数据做扎实：每一步都落库、断了能接着填、结果只算一次、没付钱的人拿不到付费内容。
 
-**本地验证（本机实际运行）**
+**在线体验**：<https://chuheng-health-assessment.netlify.app> ｜ **代码仓库**：<https://github.com/knight-hue/chuheng-health-assessment>
 
-- 单元 + 集成测试：**93 / 93 通过**（11 个文件、真实 PostgreSQL）
-- Playwright E2E：**2 / 2 通过**（完整漏斗 + 付费前后对比）
-- Newman 重放 Postman collection：**16 requests / 20 assertions 全部通过**
-- 覆盖率（核心域 + 服务层）：**91.66% statements / 84.81% branches / 94.59% functions / 94.54% lines**
-- `next build` 生产构建通过；CI 等价命令在本地执行通过
-- GitHub Actions workflow 已配置：[`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+- **部署**：Netlify（Next.js Runtime，Production 可见性 Public）→ Neon PostgreSQL（AWS us-east-1）；同一份代码也部署在 Vercel（<https://chuheng-health-assessment.vercel.app>），但 `*.vercel.app` 在中国大陆不可达，对外地址以 Netlify 为准
+- **CI**：[GitHub Actions 运行记录](https://github.com/knight-hue/chuheng-health-assessment/actions/runs/51926327685)，`quality` 与 `e2e` 两个 job 均通过
+- **本地验证**：93 个单元与集成测试（真实 PostgreSQL）、2 个 Playwright E2E、Newman 16 requests / 20 assertions 全部通过；覆盖率 91.66% statements / 84.81% branches / 94.59% functions / 94.54% lines
+- **在线验证**：`node scripts/demo-api-flow.mjs https://chuheng-health-assessment.netlify.app` 全流程通过；两个公开演示会话分别返回 `tier=preview` 与 `tier=premium`
 
-**线上地址（公网可达，已在线验收）**：<https://chuheng-health-assessment.netlify.app>
-
-- 代码仓库：<https://github.com/knight-hue/chuheng-health-assessment>
-- 部署：Netlify（Next.js Runtime，Production 可见性 Public）→ Neon PostgreSQL（AWS us-east-1）
-- CI：[GitHub Actions 运行记录](https://github.com/knight-hue/chuheng-health-assessment/actions/runs/51911642758)，`quality` 与 `e2e` 两个 job 均通过
-- 在线实跑：`node scripts/demo-api-flow.mjs https://chuheng-health-assessment.netlify.app` 全流程通过（建会话 → 7 步 → 提交 → 预览 → checkout → `/pay` → premium）；两个公开演示会话在线上分别返回 `tier=preview` 与 `tier=premium`
-- Vercel 部署同样已成功（<https://chuheng-health-assessment.vercel.app>），但 `*.vercel.app` 在中国大陆被 DNS 污染、不可达，对外地址以 Netlify 为准
-
-部署步骤、环境变量见下文[部署](#部署当前线上netlify--neon备选vercel--supabase)一节；本地演示说明放在[演示入口](#演示入口)。
+部署步骤、环境变量见下文[部署](#部署当前线上netlify--neon备选vercel--supabase)一节；本地启动、演示会话与 `/pay` 重放方式见[在线体验](#在线体验)。
 
 ---
 
 ## 产品是什么
 
-BetterMe 这类产品表面是问卷，真正的基础设施是：
+健康测评产品表面是一张问卷，真正的基础设施是：
 
 1. 用户每回答一个问题都要落库，关掉页面回来还能继续；
 2. 评估必须由服务端计算，结果可追溯；
@@ -53,7 +43,7 @@ BetterMe 这类产品表面是问卷，真正的基础设施是：
 同一 Cookie 立即得到完整结果
 ```
 
-### 交付清单
+### 功能清单
 
 - 匿名会话与 90 天 HttpOnly Cookie
 - 7 步分步保存、进度恢复、乐观锁 `expectedVersion`、依赖清理、幂等重试
@@ -63,9 +53,17 @@ BetterMe 这类产品表面是问卷，真正的基础设施是：
 - 真实 PostgreSQL 上的 93 个自动化测试 + 2 个 Playwright E2E
 - GitHub Actions CI、Docker 一键测试库、覆盖率门槛
 - Postman collection、cURL 可重放流程、公开演示会话
-- Prisma schema、Mermaid schema 图、AI 使用复盘
+- Prisma schema、Mermaid schema 图、AI 协作说明
 
-## 演示入口
+## 在线体验
+
+**公网地址**：<https://chuheng-health-assessment.netlify.app>
+
+- 托管在 Netlify（Next.js Runtime），数据库为 Neon PostgreSQL（AWS us-east-1）；Production 与 Deploy Preview 的可见性均为 Public。
+- 线上验证：`node scripts/demo-api-flow.mjs https://chuheng-health-assessment.netlify.app` 走通建会话 → 7 步 → 提交 → 预览 → checkout → `/pay` → premium。
+- 两个公开演示会话在线上可直接对比：`unpaid` 返回 `tier=preview`（没有 `details`），`paid` 返回 `tier=premium`（含 `details`）。
+- 同一份代码也部署在 Vercel（<https://chuheng-health-assessment.vercel.app>），但 `*.vercel.app` 在中国大陆不可解析/访问，因此对外地址以 Netlify 为准。
+- 重新部署：推送 GitHub `main` 后，GitHub Actions 与 Netlify 都会自动构建；Netlify 的 `APP_ORIGIN` 为 `https://chuheng-health-assessment.netlify.app`。
 
 ### 本地
 
@@ -80,14 +78,14 @@ pnpm dev                    # http://localhost:3000
 
 ### 公开演示会话
 
-`pnpm db:seed` 会创建两条**合成**演示数据（无真实用户信息）。它们是公开凭据，仅用于评审，不要用于真实部署。
+`pnpm db:seed` 会创建两条**合成**演示数据（无真实用户信息）。它们是公开凭据，仅用于演示，不要用于真实部署。
 
 ```text
 未支付（预览）：ch_session=unpaid_KVJ_LZ2fKHGZgIEOUtdKy-NHqypZ-OJAN2qjj7ZBKbE
 已支付（完整）：ch_session=paid_qwU119z3FvWAdMBHjsWg7bvgA6vKWAW_1V-V2hoUA2U
 ```
 
-两个会话的答案、结果数值相同，只有订阅状态不同。`paid` 演示会话在 seed 时被设为 365 天有效，确保评审期间不过期；真实用户在 UI 中购买的是 30 天。
+两个会话的答案、结果数值相同，只有订阅状态不同。`paid` 演示会话在 seed 时被设为 365 天有效，确保演示期间不过期；真实用户在 UI 中购买的是 30 天。
 
 直接对比（替换 `BASE`）：
 
@@ -129,18 +127,6 @@ curl -s -H "Cookie: ch_session=paid_qwU119z3FvWAdMBHjsWg7bvgA6vKWAW_1V-V2hoUA2U"
    ```
 
 注意：Postman 依赖 Cookie jar；重放整个 fresh-session 文件夹前先清空 Postman 的 cookies。完整的新会话步骤在 collection 或 `scripts/demo-api-flow.mjs` 里，不需要手工敲。
-
-### 线上地址
-
-<!-- LIVE_URL_START -->
-**公网地址**：<https://chuheng-health-assessment.netlify.app>
-
-- 托管在 Netlify（Next.js Runtime），数据库为 Neon PostgreSQL（AWS us-east-1）；Production 与 Deploy Preview 的可见性均为 Public。
-- 线上实跑：`node scripts/demo-api-flow.mjs https://chuheng-health-assessment.netlify.app` 走通建会话 → 7 步 → 提交 → 预览 → checkout → `/pay` → premium。
-- 两个公开演示会话在线上可直接对比：`unpaid` 返回 `tier=preview`（没有 `details`），`paid` 返回 `tier=premium`（含 `details`）。
-- 同一份代码也部署在 Vercel（<https://chuheng-health-assessment.vercel.app>），但 `*.vercel.app` 在中国大陆不可解析/访问，因此对外地址以 Netlify 为准。
-- 重新部署：推送 GitHub `main` 后，GitHub Actions 与 Netlify 都会自动构建；Netlify 的 `APP_ORIGIN` 为 `https://chuheng-health-assessment.netlify.app`。
-<!-- LIVE_URL_END -->
 
 ## 页面截图
 
@@ -428,9 +414,9 @@ pnpm test:e2e              # 自动准备测试库 → seed → build → next s
 
 ### 没有覆盖 / 故意不做的
 
-- **真实支付网关**：签名 webhook、3DS、退款、拒付、自动续费。本期是 mock；引入真实资金流需要新的威胁模型和验收标准。
+- **真实支付网关**：签名 webhook、3DS、退款、拒付、自动续费。这一版是 mock；引入真实资金流需要新的威胁模型和验证标准。
 - **真实账号体系**：邮箱/手机登录、跨设备恢复、账号合并。匿名漏斗是产品边界；丢 Cookie 即丢失该匿名会话访问权。
-- **限流 / DDoS / 反作弊**：需要边缘或 Redis 基础设施；不属于本次 2 天范围。
+- **限流 / DDoS / 反作弊**：需要边缘或 Redis 基础设施；不在当前这一版的范围里。
 - **并发压测**：只做了正确性并发测试，没有做容量/延迟压测。
 - **临床 / 营养学验证**：公式是通用估算；页面明示免责声明，不代替医生或注册营养师。
 - **时区本地化**：结果日期按 UTC 日期生成，跨时区边界可能差一天；目标日期本身是估算。
@@ -438,7 +424,7 @@ pnpm test:e2e              # 自动准备测试库 → seed → build → next s
 - **完整无障碍审计**：有语义标签、键盘可操作、`prefers-reduced-motion`，但没有做完整 WCAG 审计。
 - **浏览器矩阵**：Playwright 用 Chromium；移动端做过 390×844 实测，但没有 Safari/Firefox 矩阵。
 
-原因很直接：2 天里优先保证「录入 → 存储 → 计算 → 鉴权 → 支付」这一竖切面真实、可验证；其余明确列为后续工作。
+这一版先保证「录入 → 存储 → 计算 → 鉴权 → 支付」这一竖切面真实、可验证；其余明确列为后续工作。
 
 ### CI
 
@@ -459,7 +445,7 @@ pnpm test:e2e              # 自动准备测试库 → seed → build → next s
 2. 环境变量：`DATABASE_URL` 为 Neon 连接池串（`?sslmode=require&pgbouncer=true&connection_limit=1`），`DIRECT_URL` 为直连串（`?sslmode=require`），`APP_ORIGIN=https://chuheng-health-assessment.netlify.app`；两个数据库串设为 Secret。
 3. 在本地用同一组连接串执行 `pnpm db:deploy` 与 `pnpm db:seed`（建表 + 写入两条公开演示会话）。
 4. 部署后到 Manage → Who can see it → Edit visibility，把 Production 与 Deploy Preview visibility 设为 **Public**（新应用默认 Private）。
-5. 线上验收：`node scripts/demo-api-flow.mjs https://chuheng-health-assessment.netlify.app`；带两个演示 Cookie 分别请求 `/api/v1/assessments/current/result` 核对 `preview` 与 `premium`。
+5. 上线检查：`node scripts/demo-api-flow.mjs https://chuheng-health-assessment.netlify.app`；带两个演示 Cookie 分别请求 `/api/v1/assessments/current/result` 核对 `preview` 与 `premium`。
 
 下面保留 Vercel + Supabase 的部署步骤：Vercel 部署本身已验证成功，但 `*.vercel.app` 在中国大陆不可达，仅作备选。
 
@@ -509,14 +495,14 @@ pnpm test:e2e              # 自动准备测试库 → seed → build → next s
 - `node scripts/capture-screens.mjs`：重新截取落地页（需本机服务已启动）。
 - `scripts/manual-flow.mjs` / `scripts/capture-mobile-flow.mjs`：桌面和移动端手工回归 + 截图。
 
-## AI 使用复盘
+## AI 协作说明
 
 完整版：[`docs/AI_REVIEW.md`](docs/AI_REVIEW.md)。简要：
 
-- **数据库建模**：AI 先生成六表方案；评审后补上字段 CHECK、部分唯一索引、结果快照/订阅权益分离、RLS 无 policy，以及「答案类型化，只有 `projection` 用 JSONB」。
+- **数据库建模**：AI 先生成六表方案；讨论后补上字段 CHECK、部分唯一索引、结果快照/订阅权益分离、RLS 无 policy，以及「答案类型化，只有 `projection` 用 JSONB」。
 - **类型**：Zod 输入 schema 是单一事实源，TypeScript 类型从它推导；结果按 preview/premium 判别联合；AI 负责骨架，最终由 `tsc --noEmit` 和测试验证。
 - **Mock 数据**：AI 生成边界/非法画像；演示数据用固定 token 的合成会话；期望值用手工计算，不用被测函数自证。
-- **测试**：AI 生成矩阵草稿与 E2E，然后由真实 PostgreSQL、独立断言和失败时的负向断言验收。
+- **测试**：AI 生成矩阵草稿与 E2E，再由真实 PostgreSQL、独立断言和失败时的负向断言检查。
 
 两次真实被否决的 AI 产出：
 

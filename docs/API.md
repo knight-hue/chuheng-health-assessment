@@ -2,11 +2,8 @@
 
 Base path: `/api/v1`
 
-> Temporary public demo (local Serveo tunnel, not durable):
-> `https://a7eef01bf3e155a0-49-140-189-70.serveousercontent.com`.
-> Browsers must click **Continue to Site** on Serveo's first-visit warning;
-> API clients and Node scripts can call it directly. See README for deployment
-> notes.
+> Public demo: <https://chuheng-health-assessment.netlify.app>.
+> See README for deployment notes and the two public demo sessions.
 
 All request and response bodies are JSON. Authenticated calls use the
 `ch_session` HttpOnly cookie issued by `POST /sessions`; no user id is accepted

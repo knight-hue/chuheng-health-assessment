@@ -1,6 +1,6 @@
 # Local verification record
 
-Date: 2026-12-25 (Asia/Shanghai)
+Date: 2026-12-26 (Asia/Shanghai) — local checks on 2026-12-25, public deployment checks on 2026-12-26
 
 Environment:
 
@@ -108,44 +108,42 @@ Test 1 also captures the real `/api/v1/assessments/current/result` response
 before pay and asserts that `tier = preview` and that `details`, `targetDate`,
 `projection`, `dailyCalorieTargetKcal`, `bmrKcal`, and `tdeeKcal` are absent.
 
-### 6. Public tunnel check
+### 6. Public deployment check (Netlify + Neon)
 
-The temporary Preview is a Serveo SSH tunnel from this development machine to
-the local production server. Browser flow:
+Production: <https://chuheng-health-assessment.netlify.app> — Netlify Next.js
+Runtime, Neon PostgreSQL (AWS us-east-1), visibility Public. The same source is
+also deployed on Vercel (<https://chuheng-health-assessment.vercel.app>), but
+`*.vercel.app` is unreachable from mainland China, so the Netlify URL is the
+public one.
+
+Checks run against the public URL on 2026-12-26 (Asia/Shanghai):
+
+- `GET /` → `200`; the landing page renders in Chrome.
+- `POST /api/v1/sessions` → `201`, sets the `ch_session` HttpOnly cookie.
+- Seeded demo sessions, `GET /api/v1/assessments/current/result`:
 
 ```text
-https://a7eef01bf3e155a0-49-140-189-70.serveousercontent.com
+unpaid = 200, tier=preview, no details
+paid   = 200, tier=premium, details present
 ```
 
-- First browser visit shows Serveo's "Continue to Site" warning; clicking it
-  loads the application.
-- A complete browser run through the tunnel completed: landing → seven steps →
-  submit → preview → pay modal → premium result.
-- Browser mobile QA at 390×844 reported 0px horizontal overflow on landing,
-  quiz, preview, pay modal and premium result.
-- A fresh API replay through the tunnel returned:
+- A fresh API replay returned:
 
 ```text
 1. Session created
 2. Seven steps saved, version=7
 3. Submitted
 4. Preview: {"bmi":23.88,"bmiCategory":"normal","dailyCalorieRangeKcal":{"min":1600,"max":1800}}
-5. Checkout created ... amount=3900 CNY
+5. Checkout created: payment=... amount=3900 CNY
 6. Paid: subscription=active right away
-7. Premium unlocked: dailyCalories=1700 targetDate=2027-05-07 weeks=19
+7. Premium unlocked: dailyCalories=1700 targetDate=2027-05-08 weeks=19
 API flow completed successfully.
 ```
 
-- Seeded fixtures through the tunnel:
-
-```text
-unpaid = preview (no details)
-paid   = premium (targetDate 2027-05-07)
-```
-
-The tunnel and local server remain running while this workspace is open. They
-are **not durable hosting**; the next step for a permanent public URL is the
-Vercel + Supabase deployment documented in the README.
+- The browser UI (landing page) was opened on the public URL; the complete
+  funnel is covered by Playwright E2E in CI. Desktop and 390×844 mobile QA
+  during development reported 0px horizontal overflow on landing, quiz,
+  preview, pay modal and premium result.
 
 ### 7. Postman collection
 
@@ -166,9 +164,14 @@ cookie from the first folder was still in the jar and overrode the explicit
 fixture Cookie header. The collection was corrected to run the explicit-cookie
 demo sessions before the fresh-session funnel; the full collection then passed.
 
-## Not yet run
+### 8. GitHub Actions
 
-- GitHub Actions on github.com: workflow file is present and its commands pass
-  locally, but this workspace has no GitHub credentials to create/push a repo.
-- Persistent Vercel + Supabase deployment: no credentials in this workspace.
+- Commit `a12b59c` (README and deployment docs update): [run 51926327685](https://github.com/knight-hue/chuheng-health-assessment/actions/runs/51926327685) — `quality` and `e2e` both success.
+- Commit `ccf6396` (initial import): [run 51911642758](https://github.com/knight-hue/chuheng-health-assessment/actions/runs/51911642758) — both jobs success.
+- Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+
+## Not covered by this record
+
 - Real payment-provider integration, load testing, refunds/renewals.
+- Safari/Firefox browser matrix and a full WCAG audit.
+- Independent tests for RLS beyond the CHECK/index/API checks listed above.

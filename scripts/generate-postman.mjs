@@ -150,7 +150,7 @@ const collection = {
   info: {
     name: "初衡 CHUHENG · 健康测评 API",
     description:
-      "Full funnel replay for the health assessment challenge. Cookie jar must be enabled for the fresh-session folder. Clear Postman cookies before replaying from the start. The demo folders use the public seeded session tokens.",
+      "Full funnel replay for the CHUHENG health assessment demo. Cookie jar must be enabled for the fresh-session folder. Clear Postman cookies before replaying from the start. The demo folders use the public seeded session tokens.",
     schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
   },
   item: [

@@ -96,8 +96,8 @@ async function main() {
           planCode: "premium_30d",
           status: "active",
           currentPeriodStart: now,
-          // This synthetic reviewer fixture stays active for a year so the
-          // paid demo does not expire while the submission is being reviewed.
+          // This synthetic demo fixture stays active for a year so the paid
+          // demo does not expire while the site is being shown.
           currentPeriodEnd: new Date(now.getTime() + 365 * DAY_MS),
         },
       });

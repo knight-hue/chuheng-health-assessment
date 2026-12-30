@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@11.28.5",
-  "description": "初衡 · 健康测评与订阅解锁全栈挑战",
+  "description": "初衡 · 健康测评与订阅解锁",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
